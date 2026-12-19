@@ -1,0 +1,13 @@
+{
+  "name": "docu-sync",
+  "version": "0.1.0",
+  "description": "Mantém a documentação em dia com o código gastando o mínimo de tokens: scripts descobrem o que está defasado e o modelo só edita trechos pontuais.",
+  "userConfig": {
+    "python_command": {
+      "type": "string",
+      "title": "Comando do Python",
+      "description": "Executável do Python 3.9+ usado pelos hooks e pela skill. Linux/macOS: python3. Windows: normalmente python ou py (apenas o executável, sem argumentos).",
+      "default": "python3"
+    }
+  }
+}

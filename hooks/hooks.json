@@ -1,0 +1,28 @@
+{
+  "description": "docu-sync: avisa docs defasados antes de commits do Claude e (opcional) ao fim da resposta",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/launch.sh\" hook_pre_tool.py",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/launch.sh\" hook_stop.py",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

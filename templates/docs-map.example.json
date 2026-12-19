@@ -1,0 +1,25 @@
+{
+  "claudeCommitMode": "block",
+  "stopHook": false,
+  "gitHook": { "enabled": true, "block": false },
+  "baseBranch": "main",
+  "maxDocsPerRun": 3,
+  "packageConfigs": ["services/*/.claude/docs-map.json", "packages/*/.claude/docs-map.json"],
+  "mappings": [
+    { "code": ["infra/**", "**/*.tf"], "docs": ["docs/arquitetura/infra.mmd", "docs/kb/infra.md"] },
+    { "code": ["services/*/src/**"], "docs": ["docs/arquitetura/software.d2"] },
+    { "code": ["services/billing/src/**"], "docs": ["docs/regras-negocio/faturamento.md#Cálculo"] }
+  ],
+  "ignore": [
+    "**/*.test.*", "**/*.spec.*", "**/tests/**", "**/__tests__/**",
+    "**/*.lock", "**/package-lock.json", "**/poetry.lock",
+    "**/*.md"
+  ],
+  "appendOnly": ["CHANGELOG.md", "docs/adr/**"],
+  "reviewRequired": ["docs/regras-negocio/**"],
+  "generated": ["**/openapi.json"],
+  "diagrams": {
+    "text": ["**/*.mmd", "**/*.mermaid", "**/*.d2"],
+    "manualOnly": ["**/*.drawio", "**/*.png", "**/*.svg"]
+  }
+}
