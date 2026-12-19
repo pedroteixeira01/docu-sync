@@ -1,4 +1,4 @@
-"""Carga de .claude/docs-map.json (raiz) e mescla das configs de pacote."""
+"""Loads .claude/docs-map.json (repo root) and merges package configs."""
 import json
 import os
 import posixpath
@@ -21,14 +21,14 @@ def _read(path):
         with open(path, encoding="utf-8-sig") as f:
             data = json.load(f)
     except (OSError, ValueError) as e:
-        raise ConfigError("%s invalido: %s" % (path, e))
+        raise ConfigError("%s is invalid: %s" % (path, e))
     if not isinstance(data, dict):
-        raise ConfigError("%s invalido: esperado objeto JSON" % path)
+        raise ConfigError("%s is invalid: expected a JSON object" % path)
     return data
 
 
 def load(root):
-    """Config da raiz, ou None se o repo nao usa o plugin."""
+    """Root config, or None if the repo does not use the plugin."""
     path = os.path.join(root, *REL.split("/"))
     if not os.path.isfile(path):
         return None
@@ -51,12 +51,12 @@ def load(root):
 
 
 def _pre(pkg, patterns):
-    # normpath resolve "../" (doc da raiz referenciado por um pacote); o glob "**" nao e afetado
+    # normpath resolves "../" (a root doc referenced from a package); the "**" glob is unaffected
     return [posixpath.normpath("%s/%s" % (pkg, norm(p))) for p in patterns]
 
 
 def add_packages(root, cfg, changed):
-    """Mescla configs de pacote, so dos pacotes que tem arquivo no diff."""
+    """Merges package configs, only for packages that have files in the diff."""
     if not cfg["packageConfigs"]:
         return
     for rel in git.list_files(root, ":(glob)**/" + REL):

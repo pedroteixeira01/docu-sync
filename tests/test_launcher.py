@@ -9,7 +9,7 @@ from helpers import CFG, SCRIPTS, Repo
 LAUNCH = os.path.join(SCRIPTS, "launch.sh")
 
 
-@unittest.skipUnless(shutil.which("sh"), "sem sh")
+@unittest.skipUnless(shutil.which("sh"), "no sh")
 class Launcher(unittest.TestCase):
     def go(self, repo, script, stdin="", **env):
         e = dict(os.environ, CLAUDE_PLUGIN_DATA=repo.data.name, **env)
@@ -28,7 +28,7 @@ class Launcher(unittest.TestCase):
     def payload(self, r):
         return json.dumps({"cwd": r.root, "tool_input": {"command": "git commit -m x"}})
 
-    def test_stdin_chega_ao_hook_sem_user_config(self):
+    def test_stdin_reaches_hook_without_user_config(self):
         r = self.mk()
         env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PLUGIN_OPTION_PYTHON_COMMAND"}
         p = subprocess.run(["sh", LAUNCH, "hook_pre_tool.py"], cwd=r.root, input=self.payload(r).encode(),
@@ -36,12 +36,12 @@ class Launcher(unittest.TestCase):
         out = json.loads(p.stdout.decode("utf-8"))
         self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
 
-    def test_python_command_invalido_cai_no_fallback(self):
+    def test_invalid_python_command_falls_back(self):
         r = self.mk()
-        rc, out = self.go(r, "hook_pre_tool.py", self.payload(r), CLAUDE_PLUGIN_OPTION_PYTHON_COMMAND="nao-existe")
+        rc, out = self.go(r, "hook_pre_tool.py", self.payload(r), CLAUDE_PLUGIN_OPTION_PYTHON_COMMAND="does-not-exist")
         self.assertIn("deny", out)
 
-    def test_python_command_configurado_e_usado(self):
+    def test_configured_python_command_is_used(self):
         r = self.mk()
         import sys
         rc, out = self.go(r, "hook_pre_tool.py", self.payload(r), CLAUDE_PLUGIN_OPTION_PYTHON_COMMAND=sys.executable)

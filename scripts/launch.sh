@@ -1,7 +1,7 @@
 #!/bin/sh
-# Uso: sh launch.sh <script.py> [args...]
-# Tenta o python_command configurado (se houver), depois python3, python e py -3.
-# Existe porque ${user_config.*} no command do hook falha ("option isn't set") quando o dev nunca configurou.
+# Usage: sh launch.sh <script.py> [args...]
+# Tries the configured python_command (if any), then python3, python and py -3.
+# Exists because ${user_config.*} in a hook command fails ("option isn't set") when the dev never configured it.
 d="$(cd "$(dirname "$0")" && pwd)"
 s="$1"
 shift
@@ -11,5 +11,5 @@ for py in "${CLAUDE_PLUGIN_OPTION_PYTHON_COMMAND:-}" python3 python "py -3"; do
     exec $py "$d/$s" "$@"
   fi
 done
-echo "docu-sync: Python 3.9+ nao encontrado (configure python_command); ignorado." >&2
+echo "docu-sync: Python 3.9+ not found (set python_command); skipped." >&2
 exit 0

@@ -8,8 +8,8 @@ SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 
 CFG = {
     "mappings": [
-        {"code": ["infra/**", "**/*.tf"], "docs": ["docs/kb/infra.md", "docs/arquitetura/infra.mmd"]},
-        {"code": ["services/*/src/**"], "docs": ["docs/arquitetura/software.d2"]},
+        {"code": ["infra/**", "**/*.tf"], "docs": ["docs/kb/infra.md", "docs/architecture/infra.mmd"]},
+        {"code": ["services/*/src/**"], "docs": ["docs/architecture/software.d2"]},
     ],
     "ignore": ["**/*.test.*", "**/*.md"],
 }

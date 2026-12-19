@@ -1,4 +1,4 @@
-"""Instala/remove o hook de git sem sobrescrever o que o time ja usa."""
+"""Installs/removes the git hook without overwriting what the team already uses."""
 import os
 import shutil
 
@@ -16,7 +16,7 @@ g="$(git rev-parse --git-path docu-sync)"
 if [ -f "$g/run.sh" ]; then sh "$g/run.sh"; fi
 """ % (MARK, ORIG, ORIG)
 
-# Tenta python3, python e py -3 (Git for Windows roda hooks em bash).
+# Tries python3, python and py -3 (Git for Windows runs hooks in bash).
 RUN = """#!/bin/sh
 d="$(cd "$(dirname "$0")" && pwd)"
 for py in python3 python "py -3"; do
@@ -24,17 +24,17 @@ for py in python3 python "py -3"; do
     exec $py "$d/git_pre_commit.py" "$@"
   fi
 done
-echo "docu-sync: Python 3.9+ nao encontrado; hook ignorado." >&2
+echo "docu-sync: Python 3.9+ not found; hook skipped." >&2
 """
 
 SNIPPETS = {
-    "husky": "Acrescente ao final de .husky/pre-commit:\n  " + SNIP,
-    "lefthook": "Acrescente ao lefthook.yml:\n  pre-commit:\n    commands:\n      docu-sync:\n        run: " + SNIP,
+    "husky": "Add to the end of .husky/pre-commit:\n  " + SNIP,
+    "lefthook": "Add to lefthook.yml:\n  pre-commit:\n    commands:\n      docu-sync:\n        run: " + SNIP,
     "pre-commit": (
-        "Acrescente ao .pre-commit-config.yaml:\n  - repo: local\n    hooks:\n      - id: docu-sync\n"
+        "Add to .pre-commit-config.yaml:\n  - repo: local\n    hooks:\n      - id: docu-sync\n"
         "        name: docu-sync\n        language: system\n        pass_filenames: false\n"
         "        always_run: true\n        entry: sh -c '" + SNIP + "'"),
-    "outro": "Seu core.hooksPath ja esta em uso. Acrescente ao seu hook pre-commit:\n  " + SNIP,
+    "other": "Your core.hooksPath is already in use. Add to your pre-commit hook:\n  " + SNIP,
 }
 
 
@@ -49,7 +49,7 @@ def _detect(root):
         return "lefthook"
     if has(".pre-commit-config.yaml"):
         return "pre-commit"
-    return "outro" if hp else None
+    return "other" if hp else None
 
 
 def _gitpath(root, name):
@@ -76,21 +76,21 @@ def _copy_scripts(root):
 
 def install(root):
     dst = _copy_scripts(root)
-    print("Scripts copiados para " + dst + " (rode --install-git-hook de novo apos atualizar o plugin).")
+    print("Scripts copied to " + dst + " (run --install-git-hook again after updating the plugin).")
     tool = _detect(root)
     if tool:
-        print("Hook de git NAO instalado (detectado: %s). %s" % (tool, SNIPPETS[tool]))
+        print("Git hook NOT installed (detected: %s). %s" % (tool, SNIPPETS[tool]))
         return 0
     hook = os.path.join(_gitpath(root, "hooks"), "pre-commit")
     os.makedirs(os.path.dirname(hook), exist_ok=True)
     if os.path.exists(hook):
         with open(hook, encoding="utf-8", errors="replace") as f:
             ours = MARK in f.read()
-        if not ours:  # encadeia: o hook existente roda primeiro
+        if not ours:  # chain: the existing hook runs first
             os.replace(hook, os.path.join(os.path.dirname(hook), ORIG))
-            print("Hook pre-commit existente preservado e encadeado (%s)." % ORIG)
+            print("Existing pre-commit hook preserved and chained (%s)." % ORIG)
     _write(hook, HOOK)
-    print("Hook de git instalado em " + hook)
+    print("Git hook installed at " + hook)
     return 0
 
 
@@ -105,7 +105,7 @@ def uninstall(root):
             if os.path.exists(orig):
                 os.replace(orig, hook)
         else:
-            print("pre-commit existente nao e do docu-sync; mantido. Remova o trecho a mao.")
+            print("Existing pre-commit is not from docu-sync; kept. Remove the snippet by hand.")
     shutil.rmtree(_gitpath(root, "docu-sync"), ignore_errors=True)
-    print("docu-sync removido do git.")
+    print("docu-sync removed from git.")
     return 0

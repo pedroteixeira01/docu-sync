@@ -1,89 +1,90 @@
 # docu-sync
 
-Plugin do Claude Code que mantém a documentação em dia com o código **gastando o mínimo de tokens**.
-Scripts (custo zero) descobrem quais docs estão defasados; o modelo só entra para editar trechos pontuais.
-Diagramas suportados: **Mermaid** (`.mmd`, `.mermaid`) e **D2** (`.d2`).
+Claude Code plugin that keeps documentation in sync with code **while spending as few tokens as possible**.
+Scripts (zero cost) find which docs are out of date; the model only steps in to edit targeted snippets.
+Supported diagrams: **Mermaid** (`.mmd`, `.mermaid`) and **D2** (`.d2`).
 
-Em repositório sem `.claude/docs-map.json` o plugin é inerte: nenhuma saída, nenhum token.
+In a repository without `.claude/docs-map.json` the plugin is inert: no output, no tokens.
 
-## Requisitos
+## Requirements
 
-Python 3.9+ no PATH (somente biblioteca padrão), git e `sh` (no Windows, o Git Bash que o Claude Code já usa).
+Python 3.9+ on the PATH (standard library only), git and `sh` (on Windows, the Git Bash that Claude Code already uses).
 
-## Instalação (marketplace interno)
+## Installation (internal marketplace)
 
-Publique este repositório (ou uma pasta dele) num repositório git e crie nele `.claude-plugin/marketplace.json`:
+Publish this repository (or a folder of it) as a git repository and create `.claude-plugin/marketplace.json` in it:
 
 ```json
-{ "name": "time-marketplace", "owner": { "name": "Time" },
+{ "name": "team-marketplace", "owner": { "name": "Team" },
   "plugins": [ { "name": "docu-sync", "source": "./plugins/docu-sync" } ] }
 ```
 
-Cada dev roda:
+Each dev runs:
 
 ```
-claude plugin marketplace add <org/repo ou URL git>
-claude plugin install docu-sync@time-marketplace
+claude plugin marketplace add <org/repo or git URL>
+claude plugin install docu-sync@team-marketplace
 ```
 
-### Windows e `python_command`
+### Windows and `python_command`
 
-Hooks e skill passam por `scripts/launch.sh`, que tenta, nesta ordem: o `python_command` configurado
-(`/plugin` → docu-sync), `python3`, `python` e `py -3`, e usa o primeiro que for Python 3.9+. Em geral não é
-preciso configurar nada. Defina `python_command` só se o Python do dev tiver outro nome (informe só o executável).
-`${user_config.python_command}` **não** é usado direto no `command` do hook: sem configuração prévia o Claude Code
-falha com "option isn't set" e o hook deixa de proteger. O Windows precisa do Git Bash (`sh`).
+Hooks and the skill go through `scripts/launch.sh`, which tries, in this order: the configured `python_command`
+(`/plugin` → docu-sync), `python3`, `python` and `py -3`, and uses the first one that is Python 3.9+. You usually
+do not need to configure anything. Set `python_command` only if the dev's Python has another name (give only the
+executable). `${user_config.python_command}` is **not** used directly in the hook `command`: without prior
+configuration Claude Code fails with "option isn't set" and the hook stops protecting. Windows needs Git Bash (`sh`).
 
-## Configuração por repositório
+## Per-repository configuration
 
-Copie `templates/docs-map.example.json` para `.claude/docs-map.json` na raiz e ajuste.
+Copy `templates/docs-map.example.json` to `.claude/docs-map.json` at the root and adjust it.
 
-- `mappings[].docs` aceita âncora: `arquivo.md#Título da seção`.
-- Monorepo: cada pacote pode ter `.claude/docs-map.json` próprio, com caminhos **relativos ao pacote**
-  (`mappings`, `ignore`, `appendOnly`, `reviewRequired`, `generated`, `diagrams`). A raiz lista onde procurar em
-  `packageConfigs`; só pacotes com arquivos no diff são lidos. Regras de pacote se somam às da raiz.
-- Um doc que também mudou no mesmo diff é considerado em dia.
+- `mappings[].docs` accepts an anchor: `file.md#Section title`.
+- Monorepo: each package can have its own `.claude/docs-map.json`, with paths **relative to the package**
+  (`mappings`, `ignore`, `appendOnly`, `reviewRequired`, `generated`, `diagrams`). The root lists where to look in
+  `packageConfigs`; only packages with files in the diff are read. Package rules add to the root ones.
+- A doc that also changed in the same diff is considered up to date.
 
-| Campo | Efeito |
+| Field | Effect |
 |---|---|
-| `claudeCommitMode` | `block` (padrão), `warn` ou `off`: commits feitos pelo Claude. |
-| `stopHook` | Aviso ao fim de cada resposta (padrão `false`). |
-| `gitHook` | `{enabled, block}`: commits manuais. `block: false` só avisa. |
-| `appendOnly` | Só acrescentar no fim (changelog, ADR). |
-| `reviewRequired` | Modelo propõe e pede confirmação (regras de negócio). |
-| `generated` | Só avisa "rode o gerador". |
-| `diagrams.text` | Mermaid/D2: o modelo edita pontualmente. |
-| `diagrams.manualOnly` | Só listado para revisão humana; o modelo nunca abre. |
+| `claudeCommitMode` | `block` (default), `warn` or `off`: commits made by Claude. |
+| `stopHook` | Warning at the end of each response (default `false`). |
+| `gitHook` | `{enabled, block}`: manual commits. `block: false` only warns. |
+| `appendOnly` | Only append at the end (changelog, ADR). |
+| `reviewRequired` | The model proposes and asks for confirmation (business rules). |
+| `generated` | Only warns "run the generator". |
+| `diagrams.text` | Mermaid/D2: the model edits in targeted spots. |
+| `diagrams.manualOnly` | Only listed for human review; the model never opens them. |
 
-## Uso
+## Usage
 
-- `/docu-sync:update` atualiza os docs apontados.
-- `python3 scripts/docs_stale.py [--staged] [--json] [--hash]` mostra o que está defasado.
-- Commit feito pelo Claude: bloqueado com mensagem curta se houver pendência (docs a editar, a confirmar ou
-  a gerar; diagrama manual só informa). Para liberar, inclua `[skip-docs]` na mensagem. O mesmo estado
-  pendente tem o aviso completo uma só vez; depois, uma linha.
-  Em `git add … && git commit …` ou `commit -a`, o hook olha todas as mudanças, não só o que já está staged.
+- `/docu-sync:update` updates the docs that were flagged.
+- `python3 scripts/docs_stale.py [--staged] [--json] [--hash]` shows what is out of date.
+- Commit made by Claude: blocked with a short message if anything is pending (docs to edit, confirm or
+  generate; a manual diagram only informs). To let it through, include `[skip-docs]` in the message. The same
+  pending state gets the full warning only once; after that, one line.
+  With `git add … && git commit …` or `commit -a`, the hook looks at all changes, not only what is already staged.
 
-## Hook de git (commits manuais)
+## Git hook (manual commits)
 
 ```
-python3 <plugin>/scripts/docs_stale.py --install-git-hook      # remover: --uninstall-git-hook
+python3 <plugin>/scripts/docs_stale.py --install-git-hook      # remove: --uninstall-git-hook
 ```
 
-- Copia `scripts/` para `.git/docu-sync/`; o hook não depende do caminho do plugin. **Rode o instalador de novo
-  depois de atualizar o plugin** para atualizar a cópia.
-- Não sobrescreve nada: um `pre-commit` existente é preservado e encadeado; com husky, lefthook, `pre-commit`
-  (framework) ou `core.hooksPath` próprio, nada é instalado e o trecho de configuração é impresso.
-- Só imprime a lista no terminal; nunca chama modelo. Com `gitHook.block: true`, sai 1 se houver pendência.
-- Escape: `DOCS_SYNC_SKIP=1 git commit …` (ou `--no-verify`). `[skip-docs]` não vale aqui, porque a mensagem
-  ainda não existe no `pre-commit`.
+- Copies `scripts/` to `.git/docu-sync/`; the hook does not depend on the plugin path. **Run the installer again
+  after updating the plugin** to refresh the copy.
+- It overwrites nothing: an existing `pre-commit` is preserved and chained; with husky, lefthook, `pre-commit`
+  (the framework) or your own `core.hooksPath`, nothing is installed and the config snippet is printed.
+- It only prints the list in the terminal; it never calls a model. With `gitHook.block: true`, it exits 1 if
+  anything is pending.
+- Escape: `DOCS_SYNC_SKIP=1 git commit …` (or `--no-verify`). `[skip-docs]` does not apply here, because the
+  message does not exist yet in `pre-commit`.
 
-## Medir o custo
+## Measuring cost
 
-Rode tarefas equivalentes com e sem o plugin e compare `/cost` ao fim de cada sessão. Ajuste `ignore`,
-`mappings` e `maxDocsPerRun` pelos falsos positivos antes de publicar para o time.
+Run equivalent tasks with and without the plugin and compare `/cost` at the end of each session. Tune `ignore`,
+`mappings` and `maxDocsPerRun` based on false positives before publishing to the team.
 
-## Desenvolvimento
+## Development
 
 ```
 python -m unittest discover -s tests -v

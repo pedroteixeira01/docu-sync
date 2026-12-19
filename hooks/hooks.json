@@ -1,5 +1,5 @@
 {
-  "description": "docu-sync: avisa docs defasados antes de commits do Claude e (opcional) ao fim da resposta",
+  "description": "docu-sync: warns about out-of-date docs before Claude's commits and (optionally) at the end of a response",
   "hooks": {
     "PreToolUse": [
       {

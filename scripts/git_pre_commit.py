@@ -1,4 +1,4 @@
-"""Hook de git para commits manuais. Imprime a lista; nunca chama modelo."""
+"""Git hook for manual commits. Prints the list; never calls a model."""
 import os
 import sys
 
@@ -18,7 +18,7 @@ def main():
     if not core.pending(res) and not res["manual"]:
         return 0
     print(core.format_text(res))
-    print("Para atualizar: abra o Claude Code e rode /docu-sync:update")
+    print("To update: open Claude Code and run /docu-sync:update")
     return 1 if cfg["gitHook"].get("block") and core.pending(res) else 0
 
 

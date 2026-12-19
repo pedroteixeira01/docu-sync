@@ -1,4 +1,4 @@
-"""Glob (`**`, `*`, `?`) -> regex. Sem fnmatch e sem PurePath.full_match (so 3.13)."""
+"""Glob (`**`, `*`, `?`) -> regex. No fnmatch and no PurePath.full_match (3.13 only)."""
 import re
 from functools import lru_cache
 
@@ -18,7 +18,7 @@ def _rx(pattern):
     while i < len(p):
         c = p[i]
         if p.startswith("**", i):
-            if p.startswith("/", i + 2):  # '**/' = zero ou mais diretorios
+            if p.startswith("/", i + 2):  # '**/' = zero or more directories
                 out.append("(?:.*/)?")
                 i += 3
             else:

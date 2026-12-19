@@ -1,4 +1,4 @@
-"""PreToolUse (Bash): bloqueia/avisa quando o Claude vai commitar com docs pendentes."""
+"""PreToolUse (Bash): blocks/warns when Claude is about to commit with pending docs."""
 import os
 import re
 import sys
@@ -10,7 +10,7 @@ _GIT = r"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+"
 COMMIT = re.compile(_GIT + r"commit\b")
 ADD = re.compile(_GIT + r"add\b")
 ALL = re.compile(r"\s(?:-[A-Za-z]*a[A-Za-z]*|--all)(?=\s|$)")  # -a, -am, --all
-ESCAPE = "Rode /docu-sync:update ou, se a mudança não afeta comportamento documentado, inclua [skip-docs] na mensagem do commit."
+ESCAPE = "Run /docu-sync:update or, if the change does not affect documented behavior, include [skip-docs] in the commit message."
 
 
 def main():
@@ -24,7 +24,7 @@ def main():
     mode = cfg and cfg["claudeCommitMode"]
     if mode not in ("block", "warn"):
         return 0
-    # `git add ... && git commit` ou `commit -a`: no PreToolUse ainda nada foi staged.
+    # `git add ... && git commit` or `commit -a`: at PreToolUse time nothing is staged yet.
     staged_only = not (ADD.search(cmd) or ALL.search(cmd))
     res = core.analyze(root, cfg, staged_only, branch=False)
     docs = core.pending(res)
@@ -33,13 +33,13 @@ def main():
     seen = state.get(root, "commit") == res["hash"]
     state.put(root, "commit", res["hash"])
     if mode == "block":
-        reason = ("Docs ainda pendentes (mesmo estado). Rode /docu-sync:update ou inclua [skip-docs] na mensagem do commit."
-                  if seen else "Docs possivelmente defasados: %s. %s" % (core.docs_msg(docs), ESCAPE))
+        reason = ("Docs still pending (same state). Run /docu-sync:update or include [skip-docs] in the commit message."
+                  if seen else "Docs possibly out of date: %s. %s" % (core.docs_msg(docs), ESCAPE))
         out.emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                          "permissionDecisionReason": reason}})
     elif not seen:
         out.emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext":
-                  "Docs possivelmente defasados: %s. Rode /docu-sync:update se a mudança afeta comportamento documentado."
+                  "Docs possibly out of date: %s. Run /docu-sync:update if the change affects documented behavior."
                   % core.docs_msg(docs)}})
     return 0
 
@@ -47,6 +47,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as e:  # hook nunca pode quebrar a sessao
+    except Exception as e:  # a hook must never break the session
         print("docu-sync: %s" % e, file=sys.stderr)
         sys.exit(0)

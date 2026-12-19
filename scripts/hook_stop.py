@@ -1,4 +1,4 @@
-"""Stop (opcional, `stopHook: true`): avisa uma vez por estado de docs pendentes."""
+"""Stop (optional, `stopHook: true`): warns once per pending-docs state."""
 import os
 import sys
 
@@ -9,7 +9,7 @@ from docs_sync import config, core, git, out, state  # noqa: E402
 def main():
     out.utf8()
     data = out.read_stdin_json()
-    if data.get("stop_hook_active"):  # evita loop
+    if data.get("stop_hook_active"):  # avoids a loop
         return 0
     root = git.toplevel(data.get("cwd") or os.getcwd())
     cfg = config.load(root) if root else None
@@ -21,7 +21,7 @@ def main():
         return 0
     state.put(root, "stop", res["hash"])
     out.emit({"decision": "block", "reason":
-              "Docs possivelmente defasados: %s. Rode /docu-sync:update ou, se a mudança não afeta comportamento documentado, apenas encerre."
+              "Docs possibly out of date: %s. Run /docu-sync:update or, if the change does not affect documented behavior, just finish."
               % core.docs_msg(docs)})
     return 0
 

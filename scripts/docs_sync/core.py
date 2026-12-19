@@ -1,4 +1,4 @@
-"""Descobre docs defasados. Nenhuma chamada de modelo."""
+"""Finds out-of-date docs. Never calls a model."""
 import hashlib
 import json
 
@@ -6,10 +6,10 @@ from . import config, git
 from .globs import match_any, norm
 
 SECTIONS = (
-    ("edit", "DOCS A REVISAR:"),
-    ("confirm", "REVISAR COM CONFIRMAÇÃO:"),
-    ("manual", "REVISÃO MANUAL (diagrama):"),
-    ("generate", "RODAR GERADOR:"),
+    ("edit", "DOCS TO REVIEW:"),
+    ("confirm", "REVIEW WITH CONFIRMATION:"),
+    ("manual", "MANUAL REVIEW (diagram):"),
+    ("generate", "RUN GENERATOR:"),
 )
 CAP = 6
 
@@ -21,7 +21,7 @@ def _add(d, key, code):
 
 
 def analyze(root, cfg, staged, branch=True):
-    """branch=False: so staged/nao staged/novos, sem o diff base...HEAD (commits ja feitos)."""
+    """branch=False: only staged/unstaged/new files, without the base...HEAD diff (already committed work)."""
     res = {"edit": [], "confirm": [], "manual": [], "generate": [], "unmapped": [],
            "hash": "", "maxDocsPerRun": cfg["maxDocsPerRun"]}
     changed = git.changed_files(root, cfg["baseBranch"], staged, branch)
@@ -42,7 +42,7 @@ def analyze(root, cfg, staged, branch=True):
             mapped.add(f)
             for d in m.get("docs", []):
                 d = norm(d)
-                if d.split("#", 1)[0] not in cset:  # doc alterado no mesmo diff = em dia
+                if d.split("#", 1)[0] not in cset:  # doc changed in the same diff = up to date
                     _add(pend, d, f)
 
     gen = {}
@@ -67,7 +67,7 @@ def analyze(root, cfg, staged, branch=True):
 
 
 def pending(res):
-    """Docs que justificam bloquear/avisar (diagrama manual so informa)."""
+    """Docs that justify blocking/warning (manual diagrams are informational only)."""
     return [e["doc"] for k in ("edit", "confirm", "generate") for e in res[k]]
 
 
@@ -81,7 +81,7 @@ def docs_msg(docs, cap=5):
 
 
 def _item(e):
-    s = "- " + e["doc"] + (" (só acrescentar)" if e.get("append") else "")
+    s = "- " + e["doc"] + (" (append only)" if e.get("append") else "")
     c = e.get("code") or []
     if c and e["doc"] not in c:
         s += "  <- " + ", ".join(c[:2]) + (" +%d" % (len(c) - 2) if len(c) > 2 else "")
@@ -92,7 +92,7 @@ def _section(title, items, cap):
     if not items:
         return []
     if len(items) > cap:
-        items = items[: cap - 1] + ["- ... (mais %d omitidos)" % (len(items) - cap + 1)]
+        items = items[: cap - 1] + ["- ... (%d more omitted)" % (len(items) - cap + 1)]
     return [title] + items
 
 
@@ -102,9 +102,9 @@ def format_text(res):
         entries = res[key]
         items = [("- " + e["doc"]) if key == "generate" else _item(e) for e in entries]
         lines += _section(title, items, CAP)
-    lines += _section("SEM MAPEAMENTO:", ["- " + f for f in res["unmapped"]], 5)
+    lines += _section("UNMAPPED:", ["- " + f for f in res["unmapped"]], 5)
     n = len(res["edit"])
     if n > res["maxDocsPerRun"]:
-        lines.append("LIMITE: %d docs para editar > maxDocsPerRun (%d): listar e perguntar antes de continuar."
+        lines.append("LIMIT: %d docs to edit > maxDocsPerRun (%d): list them and ask before continuing."
                      % (n, res["maxDocsPerRun"]))
     return "\n".join(lines)

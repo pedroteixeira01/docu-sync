@@ -3,7 +3,7 @@ import sys
 
 
 def utf8():
-    """Console do Windows pode nao estar em UTF-8 e os nomes de docs tem acento."""
+    """The Windows console may not be UTF-8, and doc names have accents."""
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8")

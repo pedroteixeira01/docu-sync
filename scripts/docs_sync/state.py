@@ -1,4 +1,4 @@
-"""Ultimo hash avisado por repo/tipo, em ${CLAUDE_PLUGIN_DATA}."""
+"""Last warned hash per repo/kind, stored in ${CLAUDE_PLUGIN_DATA}."""
 import json
 import os
 import tempfile

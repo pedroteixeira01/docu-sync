@@ -1,4 +1,4 @@
-"""Nucleo: diz quais docs precisam de revisao. Nao chama modelo."""
+"""Core: says which docs need review. Never calls a model."""
 import argparse
 import os
 import sys
@@ -9,8 +9,8 @@ from docs_sync import config, core, git, githook, out  # noqa: E402
 
 def main(argv=None):
     out.utf8()
-    ap = argparse.ArgumentParser(description="Lista docs defasados (sem modelo).")
-    ap.add_argument("--staged", action="store_true", help="considera so o que esta staged")
+    ap = argparse.ArgumentParser(description="Lists out-of-date docs (no model involved).")
+    ap.add_argument("--staged", action="store_true", help="consider only what is staged")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--hash", action="store_true")
     ap.add_argument("--install-git-hook", action="store_true")

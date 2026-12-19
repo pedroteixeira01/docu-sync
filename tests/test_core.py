@@ -32,28 +32,28 @@ class Core(unittest.TestCase):
         self.r.write("README.md", "v1")
         self.r.commit()
 
-    def test_sem_config(self):
+    def test_no_config(self):
         r = Repo(cfg=None)
         self.addCleanup(r.close)
         r.write("a.py", "1")
         self.assertEqual(r.stale(), (0, "", ""))
 
-    def test_proprio_docs_map_nao_e_codigo(self):
-        self.r.write("services/novo/.claude/docs-map.json", "{}")
+    def test_docs_map_itself_is_not_code(self):
+        self.r.write("services/new/.claude/docs-map.json", "{}")
         self.assertEqual(self.r.stale(), (0, "", ""))
 
-    def test_so_ignorado(self):
+    def test_ignored_only(self):
         self.r.write("README.md", "v2")
         self.r.write("infra/vpc.test.tf", "v2")
         self.assertEqual(self.r.stale(), (0, "", ""))
 
-    def test_mapeado(self):
+    def test_mapped(self):
         self.r.write("infra/vpc.tf", "v2")
         rc, out, _ = self.r.stale()
         self.assertEqual(rc, 0)
-        self.assertEqual(out.splitlines()[0], "DOCS A REVISAR:")
+        self.assertEqual(out.splitlines()[0], "DOCS TO REVIEW:")
         self.assertIn("- docs/kb/infra.md  <- infra/vpc.tf", out)
-        self.assertIn("- docs/arquitetura/infra.mmd  <- infra/vpc.tf", out)
+        self.assertIn("- docs/architecture/infra.mmd  <- infra/vpc.tf", out)
 
     def test_staged(self):
         self.r.write("infra/vpc.tf", "v2")
@@ -61,12 +61,12 @@ class Core(unittest.TestCase):
         self.r.stage()
         self.assertIn("docs/kb/infra.md", self.r.stale("--staged")[1])
 
-    def test_doc_tambem_alterado(self):
+    def test_doc_also_changed(self):
         self.r.write("infra/vpc.tf", "v2")
-        self.r.write("docs/kb/infra.md", "novo")
+        self.r.write("docs/kb/infra.md", "new")
         out = self.r.stale()[1]
         self.assertNotIn("docs/kb/infra.md", out)
-        self.assertIn("docs/arquitetura/infra.mmd", out)
+        self.assertIn("docs/architecture/infra.mmd", out)
 
     def test_branch_vs_base(self):
         self.r.git("checkout", "-q", "-b", "feat")
@@ -74,14 +74,14 @@ class Core(unittest.TestCase):
         self.r.commit()
         self.assertIn("docs/kb/infra.md", self.r.stale()[1])
 
-    def test_categorias(self):
+    def test_categories(self):
         cfg = {
             "mappings": [
-                {"code": ["services/billing/src/**"], "docs": ["docs/regras-negocio/faturamento.md#Cálculo"]},
-                {"code": ["services/api/src/**"], "docs": ["docs/visao-geral.drawio", "services/api/openapi.json"]},
+                {"code": ["services/billing/src/**"], "docs": ["docs/business-rules/billing.md#Calculation"]},
+                {"code": ["services/api/src/**"], "docs": ["docs/overview.drawio", "services/api/openapi.json"]},
                 {"code": ["services/web/src/**"], "docs": ["CHANGELOG.md"]},
             ],
-            "reviewRequired": ["docs/regras-negocio/**"], "generated": ["**/openapi.json"],
+            "reviewRequired": ["docs/business-rules/**"], "generated": ["**/openapi.json"],
             "appendOnly": ["CHANGELOG.md"], "diagrams": {"manualOnly": ["**/*.drawio"]},
         }
         r = Repo(cfg)
@@ -93,32 +93,32 @@ class Core(unittest.TestCase):
             r.write("services/%s/src/m.py" % f, "2")
         out = r.stale()[1].splitlines()
         self.assertEqual(out, [
-            "DOCS A REVISAR:", "- CHANGELOG.md (só acrescentar)  <- services/web/src/m.py",
-            "REVISAR COM CONFIRMAÇÃO:", "- docs/regras-negocio/faturamento.md#Cálculo  <- services/billing/src/m.py",
-            "REVISÃO MANUAL (diagrama):", "- docs/visao-geral.drawio  <- services/api/src/m.py",
-            "RODAR GERADOR:", "- services/api/openapi.json",
-            "SEM MAPEAMENTO:", "- services/notify/src/m.py",
+            "DOCS TO REVIEW:", "- CHANGELOG.md (append only)  <- services/web/src/m.py",
+            "REVIEW WITH CONFIRMATION:", "- docs/business-rules/billing.md#Calculation  <- services/billing/src/m.py",
+            "MANUAL REVIEW (diagram):", "- docs/overview.drawio  <- services/api/src/m.py",
+            "RUN GENERATOR:", "- services/api/openapi.json",
+            "UNMAPPED:", "- services/notify/src/m.py",
         ])
 
-    def test_manual_por_padrao_para_binarios(self):
-        r = Repo({"mappings": [{"code": ["a/**"], "docs": ["docs/arq.drawio", "docs/img.png"]}]})
+    def test_binaries_are_manual_by_default(self):
+        r = Repo({"mappings": [{"code": ["a/**"], "docs": ["docs/arch.drawio", "docs/img.png"]}]})
         self.addCleanup(r.close)
         r.write("a/x.py", "1")
         r.commit()
         r.write("a/x.py", "2")
         self.assertEqual(r.stale()[1].splitlines()[:3],
-                         ["REVISÃO MANUAL (diagrama):", "- docs/arq.drawio  <- a/x.py", "- docs/img.png  <- a/x.py"])
+                         ["MANUAL REVIEW (diagram):", "- docs/arch.drawio  <- a/x.py", "- docs/img.png  <- a/x.py"])
 
-    def test_limite(self):
+    def test_limit(self):
         cfg = {"mappings": [{"code": ["a/**"], "docs": ["d1.md", "d2.md"]}], "maxDocsPerRun": 1}
         r = Repo(cfg)
         self.addCleanup(r.close)
         r.write("a/x.py", "1")
         r.commit()
         r.write("a/x.py", "2")
-        self.assertIn("LIMITE: 2 docs", r.stale()[1])
+        self.assertIn("LIMIT: 2 docs", r.stale()[1])
 
-    def test_hash_estavel(self):
+    def test_stable_hash(self):
         self.r.write("infra/vpc.tf", "v2")
         h1 = self.r.stale("--hash")[1]
         self.assertEqual(h1, self.r.stale("--hash")[1])
@@ -129,14 +129,14 @@ class Core(unittest.TestCase):
     def test_json(self):
         self.r.write("infra/vpc.tf", "v2")
         data = json.loads(self.r.stale("--json")[1])
-        self.assertEqual([e["doc"] for e in data["edit"]], ["docs/kb/infra.md", "docs/arquitetura/infra.mmd"])
+        self.assertEqual([e["doc"] for e in data["edit"]], ["docs/kb/infra.md", "docs/architecture/infra.mmd"])
 
-    def test_acento_e_espaco(self):
+    def test_accents_and_spaces(self):
         self.r.write("services/cobrança/src/relatório final.py", "1")
         self.r.commit()
         self.r.write("services/cobrança/src/relatório final.py", "2")
         out = self.r.stale()[1]
-        self.assertIn("docs/arquitetura/software.d2  <- services/cobrança/src/relatório final.py", out)
+        self.assertIn("docs/architecture/software.d2  <- services/cobrança/src/relatório final.py", out)
 
 
 class Monorepo(unittest.TestCase):
@@ -146,35 +146,35 @@ class Monorepo(unittest.TestCase):
         self.addCleanup(self.r.close)
         self.r.write("services/a/.claude/docs-map.json", json.dumps(
             {"mappings": [{"code": ["src/**"], "docs": ["docs/api.md"]}], "ignore": ["**/*.test.*"]}))
-        self.r.write("services/b/.claude/docs-map.json", "{ quebrado")  # so avaliado se b mudar
+        self.r.write("services/b/.claude/docs-map.json", "{ broken")  # only read if b changes
         self.r.write("services/a/src/x.py", "1")
         self.r.write("services/a/src/x.test.py", "1")
         self.r.commit()
 
-    def test_caminho_relativo_e_so_pacotes_alterados(self):
+    def test_relative_path_and_only_changed_packages(self):
         self.r.write("services/a/src/x.py", "2")
         rc, out, err = self.r.stale()
         self.assertEqual((rc, err), (0, ""))
         self.assertIn("- services/a/docs/api.md  <- services/a/src/x.py", out)
 
-    def test_doc_da_raiz_referenciado_por_pacote(self):
+    def test_root_doc_referenced_by_package(self):
         self.r.write("services/a/.claude/docs-map.json", json.dumps(
             {"mappings": [{"code": ["src/**"], "docs": ["../../docs/api.md"]}]}))
         self.r.commit()
         self.r.write("services/a/src/x.py", "2")
         self.assertIn("- docs/api.md  <- services/a/src/x.py", self.r.stale()[1])
-        self.r.write("docs/api.md", "novo")  # doc atualizado no diff -> em dia
+        self.r.write("docs/api.md", "new")  # doc updated in the diff -> up to date
         self.assertNotIn("docs/api.md", self.r.stale()[1])
 
-    def test_ignore_do_pacote(self):
+    def test_package_ignore(self):
         self.r.write("services/a/src/x.test.py", "2")
         self.assertEqual(self.r.stale(), (0, "", ""))
 
-    def test_pacote_invalido_avisa_sem_quebrar(self):
+    def test_invalid_package_config_warns_without_breaking(self):
         self.r.write("services/b/src/y.py", "1")
         rc, out, err = self.r.stale()
         self.assertEqual((rc, out), (0, ""))
-        self.assertIn("invalido", err)
+        self.assertIn("is invalid", err)
 
 
 if __name__ == "__main__":
