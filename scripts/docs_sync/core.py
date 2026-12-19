@@ -92,7 +92,7 @@ def _section(title, items, cap):
     if not items:
         return []
     if len(items) > cap:
-        items = items[: cap - 1] + ["- ... +%d" % (len(items) - cap + 1)]
+        items = items[: cap - 1] + ["- ... (mais %d omitidos)" % (len(items) - cap + 1)]
     return [title] + items
 
 
