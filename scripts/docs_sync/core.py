@@ -30,7 +30,7 @@ def analyze(root, cfg, staged, branch=True):
     config.add_packages(root, cfg, changed)
     cset = set(changed)
     docs_paths = {norm(d.split("#", 1)[0]) for m in cfg["mappings"] for d in m.get("docs", [])}
-    doc_globs = cfg["appendOnly"] + cfg["reviewRequired"] + cfg["generated"] + cfg["text"] + cfg["manual"]
+    doc_globs = ["**/" + config.REL] + cfg["appendOnly"] + cfg["reviewRequired"] + cfg["generated"] + cfg["text"] + cfg["manual"]
     code = [f for f in changed
             if not match_any(f, cfg["ignore"]) and f not in docs_paths and not match_any(f, doc_globs)]
 

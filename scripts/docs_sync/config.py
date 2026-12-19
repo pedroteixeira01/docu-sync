@@ -1,6 +1,7 @@
 """Carga de .claude/docs-map.json (raiz) e mescla das configs de pacote."""
 import json
 import os
+import posixpath
 
 from . import git
 from .globs import match_any, norm
@@ -50,7 +51,8 @@ def load(root):
 
 
 def _pre(pkg, patterns):
-    return ["%s/%s" % (pkg, norm(p)) for p in patterns]
+    # normpath resolve "../" (doc da raiz referenciado por um pacote); o glob "**" nao e afetado
+    return [posixpath.normpath("%s/%s" % (pkg, norm(p))) for p in patterns]
 
 
 def add_packages(root, cfg, changed):

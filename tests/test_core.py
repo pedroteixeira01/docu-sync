@@ -38,6 +38,10 @@ class Core(unittest.TestCase):
         r.write("a.py", "1")
         self.assertEqual(r.stale(), (0, "", ""))
 
+    def test_proprio_docs_map_nao_e_codigo(self):
+        self.r.write("services/novo/.claude/docs-map.json", "{}")
+        self.assertEqual(self.r.stale(), (0, "", ""))
+
     def test_so_ignorado(self):
         self.r.write("README.md", "v2")
         self.r.write("infra/vpc.test.tf", "v2")
@@ -152,6 +156,15 @@ class Monorepo(unittest.TestCase):
         rc, out, err = self.r.stale()
         self.assertEqual((rc, err), (0, ""))
         self.assertIn("- services/a/docs/api.md  <- services/a/src/x.py", out)
+
+    def test_doc_da_raiz_referenciado_por_pacote(self):
+        self.r.write("services/a/.claude/docs-map.json", json.dumps(
+            {"mappings": [{"code": ["src/**"], "docs": ["../../docs/api.md"]}]}))
+        self.r.commit()
+        self.r.write("services/a/src/x.py", "2")
+        self.assertIn("- docs/api.md  <- services/a/src/x.py", self.r.stale()[1])
+        self.r.write("docs/api.md", "novo")  # doc atualizado no diff -> em dia
+        self.assertNotIn("docs/api.md", self.r.stale()[1])
 
     def test_ignore_do_pacote(self):
         self.r.write("services/a/src/x.test.py", "2")
