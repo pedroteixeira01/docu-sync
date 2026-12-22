@@ -7,6 +7,8 @@ description: Updates the documentation affected by the current code changes. Use
 
 Save tokens: the script has already found what is out of date. Do not explore the docs folder.
 
+**Scope: only sync docs.** Edit only the docs the script lists, and only with the Edit tool (never rewrite files through shell or scripts). Never run formatters, linters, tests, installs or builds, never use git commands that write (add, commit, stash, checkout, reset), and never touch non-doc files. Allowed besides editing: the generator (step 2), read-only git, and the diagram syntax check (step 5). If a repo check (e.g. prettier) might now fail on a doc, say so in one line; do not run it. If you notice other stale docs the script did not list, mention them in one line; do not edit them.
+
 1. Run `sh "${CLAUDE_PLUGIN_ROOT}/scripts/launch.sh" docs_stale.py`.
    - Empty output: answer "Docs up to date." and stop.
    - Only `UNMAPPED`: answer "Docs up to date." and mention the unmapped files in one line.

@@ -100,6 +100,35 @@ class Core(unittest.TestCase):
             "UNMAPPED:", "- services/notify/src/m.py",
         ])
 
+    def test_unmapped_skips_noise_but_explicit_mapping_wins(self):
+        for f in (".github/CODEOWNERS", ".easignore", "package.json", "x.lock", "Dockerfile", "web/biome.jsonc",
+                  "a/tests/t.py", "docs/notes.md"):
+            self.r.write(f, "2")
+        self.r.write("tools/script.py", "1")
+        self.assertEqual(self.r.stale()[1].splitlines(), ["UNMAPPED:", "- tools/script.py"])
+        r = Repo({"mappings": [{"code": ["package.json"], "docs": ["docs/setup.md"]}]})
+        self.addCleanup(r.close)
+        r.write("package.json", "1")
+        r.commit()
+        r.write("package.json", "2")
+        self.assertIn("- docs/setup.md  <- package.json", r.stale()[1])
+
+    def test_base_branch_defaults_to_remote_default_branch(self):
+        self.r.git("checkout", "-q", "-b", "dev")
+        self.r.write("services/api/src/app.py", "v2")  # work already on the default branch
+        self.r.commit()
+        self.r.git("update-ref", "refs/remotes/origin/dev", "dev")
+        self.r.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/dev")
+        self.r.git("checkout", "-q", "-b", "feat")
+        self.r.write("infra/vpc.tf", "v2")
+        self.r.commit()
+        out = self.r.stale()[1]
+        self.assertIn("docs/kb/infra.md", out)
+        self.assertNotIn("software.d2", out)
+        # an explicit baseBranch still wins
+        self.r.write(".claude/docs-map.json", json.dumps(dict(CFG, baseBranch="main")))
+        self.assertIn("software.d2", self.r.stale()[1])
+
     def test_binaries_are_manual_by_default(self):
         r = Repo({"mappings": [{"code": ["a/**"], "docs": ["docs/arch.drawio", "docs/img.png"]}]})
         self.addCleanup(r.close)

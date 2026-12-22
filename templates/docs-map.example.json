@@ -2,7 +2,6 @@
   "claudeCommitMode": "block",
   "stopHook": false,
   "gitHook": { "enabled": true, "block": false },
-  "baseBranch": "main",
   "maxDocsPerRun": 3,
   "packageConfigs": ["services/*/.claude/docs-map.json", "packages/*/.claude/docs-map.json"],
   "mappings": [

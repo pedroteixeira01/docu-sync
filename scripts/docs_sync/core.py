@@ -12,6 +12,13 @@ SECTIONS = (
     ("generate", "RUN GENERATOR:"),
 )
 CAP = 6
+# Files that are rarely worth a docs mapping. Only used to trim the UNMAPPED list: an explicit mapping still wins.
+UNMAPPED_IGNORE = [
+    "**/.*", "**/.*/**", "**/*.lock", "**/*.lockb", "**/package-lock.json", "**/package.json",
+    "**/pnpm-lock.yaml", "**/bun.lock", "**/requirements*.txt", "**/pyproject.toml", "**/tsconfig*.json",
+    "**/*.config.*", "**/*.jsonc", "**/Dockerfile", "**/*.md", "**/*.mdx",
+    "**/tests/**", "**/test/**", "**/__tests__/**", "**/*.test.*", "**/*.spec.*",
+]
 
 
 def _add(d, key, code):
@@ -58,7 +65,7 @@ def analyze(root, cfg, staged, branch=True):
         else:
             res["edit"].append({"doc": d, "code": files, "append": match_any(p, cfg["appendOnly"])})
     res["generate"] = [{"doc": p, "code": f} for p, f in gen.items()]
-    res["unmapped"] = [f for f in code if f not in mapped]
+    res["unmapped"] = [f for f in code if f not in mapped and not match_any(f, UNMAPPED_IGNORE)]
 
     keys = [(k, e["doc"]) for k, _ in SECTIONS for e in res[k]]
     res["hash"] = hashlib.sha1(

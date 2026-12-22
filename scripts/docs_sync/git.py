@@ -25,12 +25,22 @@ def list_files(root, pathspec):
     return _names(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", pathspec)
 
 
+def base_candidates(root, base):
+    """Refs to diff against. Explicit baseBranch wins; otherwise the remote default branch (origin/HEAD)."""
+    if base:
+        return [base, "origin/" + base]
+    rc, out = run(root, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD")
+    default = out.strip() if rc == 0 else ""
+    local = default.split("/", 1)[1] if "/" in default else ""
+    return [b for b in (default, local, "main", "origin/main", "master", "origin/master") if b]
+
+
 def changed_files(root, base, staged, branch=True):
     groups = [("diff", "-z", "--cached", "--name-only")]
     if not staged:
         groups.append(("diff", "-z", "--name-only"))
         groups.append(("ls-files", "-z", "--others", "--exclude-standard"))  # new files
-        for b in (base, "origin/" + base) if branch else ():
+        for b in base_candidates(root, base) if branch else ():
             if run(root, "rev-parse", "--verify", "-q", b)[0] == 0:
                 groups.insert(0, ("diff", "-z", "--name-only", b + "...HEAD"))
                 break

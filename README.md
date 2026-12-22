@@ -43,9 +43,17 @@ Copy `templates/docs-map.example.json` to `.claude/docs-map.json` at the root an
   (`mappings`, `ignore`, `appendOnly`, `reviewRequired`, `generated`, `diagrams`). The root lists where to look in
   `packageConfigs`; only packages with files in the diff are read. Package rules add to the root ones.
 - A doc that also changed in the same diff is considered up to date.
+- `UNMAPPED` skips files that rarely need docs (dotfiles, lockfiles, `package.json`, `pyproject.toml`,
+  configs, `Dockerfile`, markdown, tests). An explicit mapping still triggers for them.
+- **Commit the config.** If your `.gitignore` has `.claude/`, the config cannot be committed and package configs
+  are not discovered. Replace it with `.claude/*` plus `!.claude/docs-map.json` (the negation does not work with
+  `.claude/`, because git skips the whole directory).
+- The skill only syncs docs: it never runs formatters, linters, tests or installs, and edits only the docs the
+  script lists. If your repo checks doc formatting (e.g. prettier), run it yourself afterwards.
 
 | Field | Effect |
 |---|---|
+| `baseBranch` | Branch to diff against. Default: the remote's default branch (`origin/HEAD`), then `main`/`master`. Set it if your team works on `dev`/`develop` and that is not the remote default. |
 | `claudeCommitMode` | `block` (default), `warn` or `off`: commits made by Claude. |
 | `stopHook` | Warning at the end of each response (default `false`). |
 | `gitHook` | `{enabled, block}`: manual commits. `block: false` only warns. |

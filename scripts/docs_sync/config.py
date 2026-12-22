@@ -38,7 +38,7 @@ def load(root):
         "claudeCommitMode": raw.get("claudeCommitMode", "block"),
         "stopHook": bool(raw.get("stopHook", False)),
         "gitHook": dict({"enabled": True, "block": False}, **(raw.get("gitHook") or {})),
-        "baseBranch": raw.get("baseBranch", "main"),
+        "baseBranch": raw.get("baseBranch"),  # None = detect the remote default branch
         "maxDocsPerRun": int(raw.get("maxDocsPerRun", 3)),
         "packageConfigs": list(raw.get("packageConfigs") or []),
         "mappings": [dict(m) for m in raw.get("mappings") or []],
