@@ -85,8 +85,43 @@ python3 <plugin>/scripts/docs_stale.py --install-git-hook      # remove: --unins
 
 ## Measuring cost
 
-Run equivalent tasks with and without the plugin and compare `/cost` at the end of each session. Tune `ignore`,
-`mappings` and `maxDocsPerRun` based on false positives before publishing to the team.
+Measured on 2026-12-23 with Claude Sonnet, in `claude -p`, comparing `/docu-sync:update` against a plain prompt
+("update the docs for my uncommitted changes, minimal edits, no formatters"). Each task is a real commit from three
+private projects (3 to 15 changed code files, 17 to 149 doc files): the repo is reset to the parent commit, the code
+changes are applied uncommitted and the docs stay stale. Cost is USD per task, mean of 3 runs.
+
+| Task (real commit) | With plugin | Without | Delta |
+|---|---|---|---|
+| Terraform change, 2 docs to update | 0.198 | 0.248 | -20% |
+| SSO flow change, 3 docs to update | 0.167 | 0.186 | -10% |
+| SAP integration + env var, 3 docs | 0.114 | 0.128 | -11% |
+| Permission rules, 1 doc | 0.100 | 0.095 | +5% |
+| Web profile screen, 1 doc | 0.147 | 0.130 | +13% |
+| **Mean, docs stale** | **0.145** | **0.157** | **-8%** |
+| **Mean, docs already up to date** (2 tasks, 2 runs each) | **0.071** | **0.116** | **-39%** |
+
+What the data says:
+
+- **When docs are stale the saving is small (about 8%) and within noise.** Both approaches read the same diff and edit
+  the same docs. Do not expect the plugin to make a real doc update much cheaper.
+- **When nothing needs updating it is clearly cheaper, and safer.** Without the plugin the model edited docs that were
+  already correct in 4 of 4 runs; with it, 0 of 4. The commit hook itself costs no tokens in that case.
+- **Same coverage.** Both arms edited the docs the human edited in the real commit, with equivalent content, except
+  that 1 of 3 plugin runs on the permissions task proposed the business-rule edit and waited for confirmation
+  (by design) instead of applying it. Without the plugin the model also edited docs outside the human's set
+  (e.g. an unrelated spec in 3 of 3 Terraform runs). The script lists some docs a human did not touch, which the
+  model then correctly leaves alone.
+- **Scope.** In 14 of 19 baseline runs the model tried to rewrite docs through `python3` heredocs (blocked by
+  permissions, costing extra turns); the plugin never did. Neither arm ran a formatter or tests.
+- **Overhead of installing it:** about 120 cached tokens per session (the skill listing); a measured cost difference of
+  less than US$0.001 on an idle prompt. The script itself runs in milliseconds (83 ms on a 2,500-file repo).
+
+The scripts and the published run data are in [`bench/`](bench/) so you can repeat this on your own repos.
+
+Caveats: one model, small n (15 stale runs per arm), small diffs, and the mappings were written by us after seeing
+the commit. Real savings depend on `ignore`, `mappings` and `maxDocsPerRun`; tune them on false positives before
+publishing to the team. When reproducing with `claude -p`, do not put `Read`, `Grep` or `Glob` in `--allowedTools`:
+it makes shell `grep` with `\|` silently return nothing, which looks like "no impact" and skews both arms.
 
 ## Development
 

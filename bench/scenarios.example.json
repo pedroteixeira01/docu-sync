@@ -1,0 +1,13 @@
+{
+  "uptodate_variants": ["my-scenario"],
+  "scenarios": {
+    "my-scenario": {
+      "repo": "/path/to/a/local/clone",
+      "commit": "abc1234",
+      "config": {
+        "maxDocsPerRun": 4,
+        "mappings": [{"code": ["src/**"], "docs": ["docs/architecture.md"]}]
+      }
+    }
+  }
+}
