@@ -1,0 +1,7 @@
+{
+  "name": "docu-sync",
+  "owner": { "name": "Pedro Henrique" },
+  "plugins": [
+    { "name": "docu-sync", "source": "./", "description": "Keeps documentation in sync with code while spending as few tokens as possible." }
+  ]
+}

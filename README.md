@@ -10,21 +10,17 @@ In a repository without `.claude/docs-map.json` the plugin is inert: no output, 
 
 Python 3.9+ on the PATH (standard library only), git and `sh` (on Windows, the Git Bash that Claude Code already uses).
 
-## Installation (internal marketplace)
+## Installation (from GitHub)
 
-Publish this repository (or a folder of it) as a git repository and create `.claude-plugin/marketplace.json` in it:
-
-```json
-{ "name": "team-marketplace", "owner": { "name": "Team" },
-  "plugins": [ { "name": "docu-sync", "source": "./plugins/docu-sync" } ] }
-```
-
-Each dev runs:
+This repository is its own marketplace (`.claude-plugin/marketplace.json`). Each dev runs:
 
 ```
-claude plugin marketplace add <org/repo or git URL>
-claude plugin install docu-sync@team-marketplace
+claude plugin marketplace add pedroteixeira01/docu-sync
+claude plugin install docu-sync@docu-sync
 ```
+
+For a private fork, use the git URL instead (`git@github.com:<org>/docu-sync.git`); Claude Code uses the dev's
+existing git credentials. Update later with `claude plugin marketplace update docu-sync`.
 
 ### Windows and `python_command`
 
