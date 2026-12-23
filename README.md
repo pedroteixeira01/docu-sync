@@ -1,5 +1,7 @@
 # docu-sync
 
+**English** | [Português (Brasil)](README.pt_BR.md)
+
 Claude Code plugin that keeps documentation in sync with code **while spending as few tokens as possible**.
 Scripts (zero cost) find which docs are out of date; the model only steps in to edit targeted snippets.
 Supported diagrams: **Mermaid** (`.mmd`, `.mermaid`) and **D2** (`.d2`).
